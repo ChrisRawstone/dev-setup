@@ -24,6 +24,8 @@ own `AGENTS.md` or `README.md`. Update this list when a repo is added, removed o
 - `bolig` (GitHub `ChrisRawstone/bolig`): Bolig (Next.js on Railway, https://bolig.nordaicloud.com): Copenhagen
   ejerlejligheder for sale, fair value from registered sales, Claude's read and score per flat (Mac launchd job), market. Also `/kontor` (https://kontor.nordaicloud.com, office pages only): office leases
   for Mom's company (Ejendomstorvet, Lokalebasen, Jeudan) with the same Claude read.
+- `deal-watch`: daily unattended deal hunts (launchd 08:00, `claude -p` + marketplace-railway) that update Shopping
+  notes in the vault; one prompt per hunt.
 - `marketplace-mcp`: the `marketplace-railway` MCP server (DBA, Blocket, Finn, Tradera, Amazon, PriceRunner and
   more), local over stdio and hosted on Railway.
 - `edge-lab` (GitHub `ChrisRawstone/edge-lab`, private): hobby prediction-market trading lab (Polymarket/Kalshi weather markets): research, backtests, a guarded
