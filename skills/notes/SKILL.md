@@ -62,9 +62,11 @@ Any product search (every use of the `marketplace-railway` MCP, by the main sess
 2. **Options table**: every real option found, not only the winner: a **photo column right after `#`** with one
    thumbnail per row (`![[file.jpg\|120]]`, the pipe escaped inside a table; owner's request 2026-11-19), name, price
    in DKK (with shipping/import to Denmark), shop as a link, key facts, verdict. Then a short **ruled out** list (what was checked and why it's out).
-3. **Photos**: 1–3 per option in a table (`![[file.jpg|170]]`), stored in `Shopping/attachments/` (shrunk to ~600 px,
-   under ~100 kB, named `<topic>-<product>-<n>.jpg`), each with a caption and a source link. Use the shopper
-   subagent's checked photos; for others take the shop's product images.
+3. **Photos**: **every option gets several big photos** (3–4 each, not only the pick; owner's request 2026-11-29),
+   one row of photos per option at `|300` width (`![[file.jpg|300]]`), under an `###` heading per option with its
+   price and link. Stored in `Shopping/attachments/` (shrunk to ~800 px, under ~120 kB, named
+   `<topic>-<product>-<n>.jpg`), each set with a caption and a source link. Use the shopper subagent's checked photos
+   (ask it for 3–4 per listing); for others take the shop's product images.
 4. **Not checked**: what's still open.
 
 Work in passes: create the note as soon as the first results are in, update it as each agent reports back, and when
