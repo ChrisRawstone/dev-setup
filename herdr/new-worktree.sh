@@ -2,7 +2,7 @@
 # New wt worktree in its own Herdr workspace: Claude on the left, its changes (reviewr, or herdr-app's
 # Changes pane) on the right. Branches follow <type>/<kebab-description>, e.g. feat/multi-select-filters.
 # --stack also runs the whole stack (dev-stack) in a paneless hc terminal `stack-<branch>` (see it with
-# `hc attach stack-…`, or peek it in herdr-app's agents list) and puts a browser on the web app above
+# `hc attach stack-…`; kept out of herdr-app's agents list) and puts a browser on the web app above
 # the changes, kept sized for a 16:10 page on whatever screen it's on by a background fit-stack.
 # Bound to prefix+shift+g (and prefix+shift+f with --stack) in config.toml; runs in a popup in the
 # focused pane's folder.
@@ -39,12 +39,13 @@ stack_name=$(printf 'stack-%s-%s' "$type" "$slug" | cut -c1-32)  # hc names: at 
 run_stack() { hc run --bg --no-notify --name "$stack_name" --cwd "$path" "$@" -- \
   /bin/zsh -lic 'exec "$@"' zsh "$HOME/.config/herdr/dev-stack" >/dev/null; }
 fit_stack="$HOME/.config/herdr/fit-stack"
+fit_name=$(printf 'fit-%s-%s' "$type" "$slug" | cut -c1-32)
 # fit-stack keeps running after this popup closes, in an hc terminal (a nohup'd job dies with the
 # popup's): `fit_in_background <hc run options> -- <fit-stack args>`. It ends with its space.
 fit_in_background() {
   local opts=()
   while [ "$1" != -- ]; do opts+=("$1"); shift; done; shift
-  hc run --bg --no-notify --name "$(printf 'fit-%s-%s' "$type" "$slug" | cut -c1-32)" "${opts[@]}" -- env \
+  hc run --bg --no-notify --name "$fit_name" "${opts[@]}" -- env \
     ${HERDR_SESSION:+HERDR_SESSION="$HERDR_SESSION"} ${HERDR_SOCKET_PATH:+HERDR_SOCKET_PATH="$HERDR_SOCKET_PATH"} \
     "$fit_stack" "$@" >/dev/null
 }
@@ -58,12 +59,14 @@ if [ -n "${HC_TERMINAL_ID:-}" ]; then
   claude=$(herdr-app do space.new --name "$branch" --folder "$path" --argv '["claude"]' | jq -r .terminal)
   root=$(pane_of "$claude")
   if [ -n "$stack" ]; then
-    run_stack --parent "$claude"  # a child of Claude's terminal: no pane, and it ends with the space
     b=$(herdr-app do pane.split --pane "$root" --direction right \
       --argv "$(in_shell "$HOME/.config/herdr/dev-browser" "$url" "$api")")
     browser=$(jq -r .pane <<<"$b")
     changes=$(split "$browser" --direction down --mod changes)
-    fit_in_background --parent "$claude" -- app "$claude" "$(jq -r .terminal <<<"$b")" "$root" "$browser" "$changes"
+    # Not children of Claude, so the agents list doesn't show them under it. fit-stack ends when
+    # Claude's terminal does, and the stack, its child, ends with it.
+    fit_in_background --no-parent -- app "$claude" "$(jq -r .terminal <<<"$b")" "$root" "$browser" "$changes"
+    run_stack --parent "$fit_name"
   else
     changes=$(split "$root" --direction right --mod changes)
     "$fit_stack" weights "$root" 0.6 "$changes" 0.4 || true
