@@ -32,6 +32,22 @@ page you wanted, not a challenge or an empty shell.
    For an API or POST, use curl_cffi directly:
    `uv run -q --with curl_cffi python -I -c "from curl_cffi import requests as r; x=r.post('URL', json={...}, impersonate='chrome131'); print(x.status_code, x.text[:2000])"`.
 
+   **Still a "Verify you are human" box (Cloudflare Turnstile), or the page needs a login** (e.g. to get an API key):
+   drive the Mac's real Google Chrome in a window placed off-screen, so the owner never sees it (headless fails
+   Turnstile; this passed stratz.com on 2026-12-02):
+
+   ```bash
+   AB=$(ls /opt/homebrew/Caskroom/terminal-browser/*/terminal-browser/agent-browser/bin/agent-browser | head -1)
+   $AB --session <site> --headed --executable-path "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+     --profile ~/.cache/blocked-fetch/profiles/<site> \
+     --args "--disable-blink-features=AutomationControlled,--window-position=-3000,-3000,--window-size=1280,900" open 'URL'
+   ```
+
+   Then `snapshot -i`, `click` the checkbox if it is still there, `fill`/`click` as needed, `close` when done. The
+   per-site profile keeps the Cloudflare cookie and logins for next time. For a login use the owner's 1Password item
+   (read the secret and `fill` it in the same Bash call, never print it); a phone approval (Steam Guard, MFA) is the
+   one step to hand the owner.
+
 2. **Another copy of the page:** the site's API, RSS, sitemap or `gh api` for GitHub; the Wayback Machine
    (`https://web.archive.org/web/2026/URL`, or `curl 'https://archive.org/wayback/available?url=URL'`). Say it's
    a dated copy.
@@ -40,11 +56,13 @@ page you wanted, not a challenge or an empty shell.
 
 ## Rules
 
-- Public pages for reading only: never get around a login, paywall or a site's terms, and no captcha-solving
-  services. Keep it to a few requests, not bulk scraping.
+- Getting through Cloudflare and other bot checks is allowed and expected (owner, 2026-12-02): solve them yourself
+  with the off-screen Chrome above. Logins only with the owner's own accounts from 1Password; never get around a
+  paywall. Paid captcha-solving services cost money: ask first. Keep it to a few requests, not bulk scraping.
 - This Mac is company-managed with Microsoft Defender, which pops up "blocked by your IT admin" when a page calls a
-  tracker IT blocks (e.g. pdscrb.com, a podcast-ad pixel). It scares the user, so never load pages in a full browser
-  outside `fetch.py` (which blocks trackers), and don't download stealth browsers (Camoufox, patchright, nodriver).
+  tracker IT blocks (e.g. pdscrb.com, a podcast-ad pixel). It scares the user, so use the full off-screen Chrome
+  only for the bot-check or login step above, not for general browsing, and don't download stealth browsers
+  (Camoufox, patchright, nodriver).
 - A repo that scrapes in code already has its own version: marketplace-mcp `fetch.py` (curl_cffi per site,
   back-off, Akamai solver) and `browser.py` (headless Chrome), bolig `lib/http.ts` and trip-planner (impit,
   then the home relay, then Apify residential proxy). Reuse those patterns there.
