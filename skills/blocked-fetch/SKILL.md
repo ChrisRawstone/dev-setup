@@ -33,18 +33,21 @@ page you wanted, not a challenge or an empty shell.
    `uv run -q --with curl_cffi python -I -c "from curl_cffi import requests as r; x=r.post('URL', json={...}, impersonate='chrome131'); print(x.status_code, x.text[:2000])"`.
 
    **Still a "Verify you are human" box (Cloudflare Turnstile), or the page needs a login** (e.g. to get an API key):
-   drive the Mac's real Google Chrome in a window placed off-screen, so the owner never sees it (headless fails
-   Turnstile; this passed stratz.com on 2026-12-02):
+   drive the Mac's real Google Chrome **hidden in the background**, so the owner never sees it and it never takes
+   focus (headless fails Turnstile; this passed stratz.com on 2026-12-03 with zero focus changes):
 
    ```bash
+   PORT=$(~/.claude/skills/blocked-fetch/bg-chrome.sh <site> <port 9340-9399, one per site>)
    AB=$(ls /opt/homebrew/Caskroom/terminal-browser/*/terminal-browser/agent-browser/bin/agent-browser | head -1)
-   $AB --session <site> --headed --executable-path "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-     --profile ~/.cache/blocked-fetch/profiles/<site> \
-     --args "--disable-blink-features=AutomationControlled,--window-position=-3000,-3000,--window-size=1280,900" open 'URL'
+   $AB --cdp $PORT open 'URL'
    ```
 
-   Then `snapshot -i`, `click` the checkbox if it is still there, `fill`/`click` as needed, `close` when done. The
-   per-site profile keeps the Cloudflare cookie and logins for next time. For a login use the owner's 1Password item
+   Then `$AB --cdp $PORT snapshot -i`, `click` the checkbox if it is still there, `fill`/`click` as needed. When
+   done, `pkill -f -- "--remote-debugging-port=$PORT"`. The per-site profile keeps the Cloudflare cookie and logins
+   for next time. **Never** use `agent-browser --headed` or launch Chrome any other way: a normal Chrome window jumps
+   to the front of the owner's screen (macOS pulls `--window-position=-3000,-3000` back on screen, and Chrome
+   activates itself). With the `--cdp` browser, never run `tab new` or `bringToFront` (they raise the window); reuse
+   the one tab with `open`. For a login use the owner's 1Password item
    (read the secret and `fill` it in the same Bash call, never print it); a phone approval (Steam Guard, MFA) is the
    one step to hand the owner.
 

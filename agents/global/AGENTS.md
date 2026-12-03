@@ -114,8 +114,8 @@ that get in the way when copying.
 A bot check, 403, 429, captcha, "Just a moment", security checkpoint, empty JS page or IP block is never a reason to
 give up, in every project and session. Use the `blocked-fetch` skill (`~/.claude/skills/blocked-fetch/SKILL.md`) and
 go down its ladder: its `fetch.py` (curl_cffi browser fingerprints, headless Chrome, Apify, in one command), a
-Cloudflare "Verify you are human" box or login solved yourself in the real Chrome with its window off-screen (command
-in the skill; you're allowed to get through these checks), an archive copy or API, then Codex (the `codex:codex-rescue` agent). Only call a page unreadable after that, saying what
+Cloudflare "Verify you are human" box or login solved yourself in the real Chrome hidden in the background (the skill's
+`bg-chrome.sh`, never `--headed`, which pops up on my screen; you're allowed to get through these checks), an archive copy or API, then Codex (the `codex:codex-rescue` agent). Only call a page unreadable after that, saying what
 each step returned. Pass this to subagents that fetch pages. Public docs often also live on GitHub (`gh api`).
 
 # Investigate
