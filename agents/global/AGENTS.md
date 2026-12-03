@@ -7,6 +7,13 @@ remove one. The worktrunk plugin's `/worktrunk` skill covers configuration.
 
 # Web apps
 
+**Chrome never comes in front of my screen**, in every project and session: no browser window an agent starts
+may appear or take focus while I work. Use headless, or for a real Chrome (Cloudflare, logins) the hidden one from
+the blocked-fetch skill's `bg-chrome.sh` driven with `agent-browser --cdp <port>`. Never `agent-browser --headed`,
+`open -a "Google Chrome"` or `--window-position` tricks (macOS pulls them back on screen), and no `tab new` or
+`bringToFront` on that browser. The only exceptions: a browser I asked to watch (`web-preview`, an open
+terminal-browser) and the Chrome extension when I ask for it. Tell subagents the same.
+
 Look at and test web apps in a headless browser, in every repository: the `agent-browser` that
 terminal-browser bundles (`/opt/homebrew/Caskroom/terminal-browser/*/terminal-browser/agent-browser/bin/agent-browser
 --session headless open|snapshot|click|screenshot …`), then Read the screenshots. Start the dev
