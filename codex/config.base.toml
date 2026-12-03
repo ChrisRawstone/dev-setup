@@ -25,3 +25,10 @@ followUpQueueMode = "queue"
 # cxstatusline draws the footer; the stock one would flash first at startup
 [tui]
 status_line = []
+
+# Cap Codex helper agents: on 2 Dec two Astra runs spawned 3 helpers each and spent 36% of the week in 40 min
+[agents]
+max_concurrent_threads_per_session = 2
+max_depth = 1
+default_subagent_model = "gpt-6.2-sol"
+default_subagent_reasoning_effort = "medium"
