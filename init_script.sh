@@ -267,6 +267,7 @@ link_config "claude/turn-timer.sh" "$HOME/.claude/turn-timer.sh"
 link_config "claude/hooks/herdr-agent-state.sh" "$HOME/.claude/hooks/herdr-agent-state.sh"
 link_config "claude/hooks/allow-personal-deploys.py" "$HOME/.claude/hooks/allow-personal-deploys.py"
 link_config "claude/hooks/blocked-fetch-hint.py" "$HOME/.claude/hooks/blocked-fetch-hint.py"
+link_config "claude/hooks/usage-guard.sh" "$HOME/.claude/hooks/usage-guard.sh"
 render_config "claude/settings.json" "$HOME/.claude/settings.json"
 
 # Codex
