@@ -19,7 +19,8 @@
     "home-assistant",
     "railway",
     "apify",
-    "ms365-personal"
+    "ms365-personal",
+    "bankmcp"
   ],
   "disabledMcpjsonServers": [
     "kiwi"
