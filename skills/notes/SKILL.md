@@ -83,4 +83,5 @@ claim gets its link.
    every reply that wrote or touched a note with that link as the very last line** (owner's request 2026-11-19), also
    in later replies about the same topic, so they never have to look for it:
    `[Note title](obsidian://open?vault=notes&file=<Folder>%2F<Note>)` (URL-encode the path, no `.md`), plus the file
-   path link. Never run `open obsidian://…` yourself.
+   path link. Never run `open obsidian://…` yourself. **Never write the `obsidian://` URL bare:** the terminal only
+   turns `http` addresses into links, so a bare one isn't clickable. Always wrap it as `[Title](obsidian://…)`.
