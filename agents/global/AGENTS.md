@@ -5,6 +5,17 @@ Manage Git worktrees with worktrunk (`wt`), never with raw `git worktree`, in ev
 dependencies), `wt switch <branch>` to move into one, `wt list` to see them, and `wt remove` to
 remove one. The worktrunk plugin's `/worktrunk` skill covers configuration.
 
+**A background session's worktree guard never stops a task or becomes a step for me**, in every repository and
+session. When it refuses an edit ("call EnterWorktree first"), handle it yourself:
+
+1. `wt switch --create <branch> --no-hooks` in the repo, then EnterWorktree with that `path`.
+2. Edit, check and commit there. Run git from the worktree itself: the guard refuses `cd` elsewhere, `-C` and long
+   compound commands, so split them and put multi-file work in a script.
+3. For a repo whose `main` is what I read or what syncs (my Obsidian vaults, dev-setup): ExitWorktree `keep`, check
+   that main is clean for those files, then `git merge --ff-only <branch>` (or a normal merge if main moved), push,
+   and `wt remove <branch>`. Stop only on a real conflict.
+4. For code repos, push the branch and follow that repo's PR rules instead.
+
 # Web apps
 
 **Chrome never comes in front of my screen**, in every project and session: no browser window an agent starts
