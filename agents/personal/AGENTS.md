@@ -13,21 +13,22 @@ own `AGENTS.md` or `README.md`. Update this list when a repo is added, removed o
   I read it in Obsidian while agents work: before writing or checking any note, read `notes/AGENTS.md` and pass its
   rules to subagents. Edit notes as files, check them with `notes/.tools/render/render.sh`, and never drive, open or
   focus an Obsidian window.
-- `sites`: small private websites on nordaicloud.com behind one shared login (hub, home, packages). New small sites go here.
+- `sites`: small private websites on nordaicloud.com behind one shared login (hub, home, packages, the public wish list),
+  and the gate Worker that guards every private site. New small sites go here.
 - `home-assistant`: my Home Assistant (OptiPlex, `homeassistant.local`), its config exports and scripts, and the
-  plants site (`plants/`, Next.js on Railway).
-- `trip-planner` (GitHub `ChrisRawstone/trip-radar`): Trip Radar (Next.js on Railway, https://trips.nordaicloud.com,
-  also https://flights.nordaicloud.com): weekend trips for two: cheapest flights (Kiwi, Google Flights, Ryanair, SAS,
+  plants site (`plants/`, Next.js). The box also hosts the hobby sites (below).
+- `trip-planner` (GitHub `ChrisRawstone/trip-radar`): Trip Radar (Next.js on Railway, stopped; its trips./flights. DNS
+  records are removed): weekend trips for two: cheapest flights (Kiwi, Google Flights, Ryanair, SAS,
   Wizz), stays (trivago, Airbnb, Google Hotels, Agoda), guides with prices, the total cost, a 3-hourly price watch.
 - `flights`: the old local-only copy of the same project, kept while another session finishes work there. New work goes
   in `trip-planner`.
-- `bolig` (GitHub `ChrisRawstone/bolig`): Bolig (Next.js on Railway, https://bolig.nordaicloud.com): Copenhagen
+- `bolig` (GitHub `ChrisRawstone/bolig`): Bolig (Next.js on the home server, https://bolig.nordaicloud.com): Copenhagen
   ejerlejligheder for sale, fair value from registered sales, Claude's read and score per flat (Mac launchd job), market. Also `/kontor` (https://kontor.nordaicloud.com, office pages only): office leases
   for Mom's company (Ejendomstorvet, Lokalebasen, Jeudan) with the same Claude read.
 - `deal-watch`: daily unattended deal hunts (launchd 08:00, `claude -p` + marketplace-railway) that update Shopping
   notes in the vault; one prompt per hunt.
 - `marketplace-mcp`: the `marketplace-railway` MCP server (DBA, Blocket, Finn, Tradera, Amazon, PriceRunner and
-  more), local over stdio and hosted on Railway.
+  more), local over stdio and hosted on the home server (https://shop.nordaicloud.com; the MCP name stays `marketplace-railway`).
 - `edge-lab` (GitHub `ChrisRawstone/edge-lab`, private): hobby prediction-market trading lab (Polymarket/Kalshi weather markets): research, backtests, a guarded
   paper/live bot.
 - `stocks` (GitHub `ChrisRawstone/stocks`, private): my stock trading at Saxo (aktiesparekonto): plan, trade log,
@@ -96,9 +97,12 @@ to keep its skills out of every other session; turn it on in a repo that needs D
 # Hobby project domains
 
 Put every personal hobby project's site or service on a subdomain of my **nordaicloud.com** (DNS and registrar at
-Cloudflare; existing: `shop.`, `aps.`, `home.`), never on a bare `*.up.railway.app` or similar default address. For
-Railway: `railway domain <sub>.nordaicloud.com`, then add its CNAME (DNS only, not proxied) and `_railway-verify` TXT
-in Cloudflare, check HTTPS, and remove the generated Railway domain. A password-protected site gets a real login form
+Cloudflare; existing: `shop.`, `aps.`, `home.`), never on a bare `*.up.railway.app` or similar default address.
+**New hobby sites run on the home server** (since 2026-12-09; Railway is being emptied): a Home Assistant local app
+(`deploy/ha-app` in the repo, shipped with `home-assistant/scripts/ha_app.sh`), a hostname in the Cloudflare Tunnel
+`home-optiplex` and a proxied CNAME to it, and, for a private site, a route in the sites repo's gate Worker. Never
+publish a port or give an app host network or the HA API. Static public pages go on Cloudflare Workers static assets.
+Details: `home-assistant/docs/agents/box-and-access.md` and `sites/AGENTS.md`. A password-protected site gets a real login form
 (`autocomplete="username"` / `"current-password"`, not browser Basic auth, which 1Password can't fill) and a 1Password
 **Login** item with that site's URL, so 1Password offers it there.
 
