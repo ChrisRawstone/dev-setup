@@ -42,6 +42,16 @@ own `AGENTS.md` or `README.md`. Update this list when a repo is added, removed o
 
 `~/scratch` is for life admin and one-off questions; its memory holds notes on my company, home, plants and Mac.
 
+# Background jobs
+
+Scheduled jobs on this Mac run under one launchd agent per project, so Login Items shows a few named entries, not a
+`python3` per job: edge-lab `bot/deploy/jobs.json` (`com.edgelab.jobs`), stocks `launchd/jobs.json`
+(`com.chrisrawstone.stocks-jobs`), and the rest (dev-setup scripts, bolig, deal-watch, packages) in dev-setup
+`launchd/jobs.json` (`com.rawstone.mac-jobs`). Never add a plist to `~/Library/LaunchAgents`: add an entry (the launchd
+keys, plus `Until` and `Disabled`) to the project's `jobs.json`, then `launchctl kickstart -k gui/$UID/<agent>`. A new
+project with many jobs gets its own `jobs.json`, `<project>-jobs` launcher and agent like those; runner and rules in
+dev-setup `scripts/jobrunner.py`.
+
 # Notes in Obsidian
 
 When I ask you to explain something, understand a codebase or technology, give an overview, plan or status, or compare

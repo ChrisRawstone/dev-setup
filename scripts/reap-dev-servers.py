@@ -6,7 +6,7 @@ A dev server is any process listening on TCP whose working directory is under ~/
 It is stopped when it is older than --max-age hours AND no claude/codex session is
 working in the same project (same repo, or same .claude/worktrees/<name> worktree).
 The whole job is stopped (vite + npm wrapper, uvicorn + reloader), never the shell
-or Herdr pane it runs in. Run every 6 h by launchd (launchd/com.rawstone.reap-dev-servers.plist).
+or Herdr pane it runs in. Run every 6 h by launchd (launchd/jobs.json, under com.rawstone.mac-jobs).
 
   reap-dev-servers.py              # stop servers older than 48 h
   reap-dev-servers.py --max-age 1  # stop servers older than 1 h
@@ -79,7 +79,8 @@ def job_root(pid, procs):
     """Highest ancestor that is still part of the server's job (not the shell/pane)."""
     while True:
         ppid = procs.get(pid, [1])[0]
-        if ppid <= 1 or ppid not in procs or STOP_AT.match(procs[ppid][2]):
+        # jobrunner.py hosts a project's launchd jobs: stop below it, never reap the whole runner
+        if ppid <= 1 or ppid not in procs or STOP_AT.match(procs[ppid][2]) or "jobrunner.py" in procs[ppid][3]:
             return pid
         pid = ppid
 

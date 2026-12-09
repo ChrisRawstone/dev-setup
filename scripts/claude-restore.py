@@ -3,7 +3,7 @@
 restarted (or herdr-core died). Reads what claude/hooks/hc-session-record.py wrote and
 types `claude --resume <id>` into each terminal that is back at a shell prompt.
 
-Run at login by launchd (launchd/com.rawstone.claude-restore.plist), or by hand:
+Run at login by launchd (launchd/jobs.json, under com.rawstone.mac-jobs), or by hand:
   claude-restore.py            # resume them
   claude-restore.py --dry-run  # only list them
 """

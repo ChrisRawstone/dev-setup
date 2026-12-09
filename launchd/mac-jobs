@@ -1,0 +1,3 @@
+#!/bin/sh
+# com.rawstone.mac-jobs: runs every job in jobs.json next to this file (dev-setup/scripts/jobrunner.py).
+exec /usr/bin/python3 "$HOME/Repos/personal/dev-setup/scripts/jobrunner.py" "$(dirname "$0")/jobs.json"

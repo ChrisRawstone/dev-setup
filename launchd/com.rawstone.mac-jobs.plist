@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.rawstone.mac-jobs</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__HOME__/Repos/personal/dev-setup/launchd/mac-jobs</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/mac-jobs.log</string>
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/mac-jobs.log</string>
+</dict>
+</plist>

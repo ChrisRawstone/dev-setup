@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Health watchdog for this Mac. Notifies only; the one exception is a stuck Spotify, which it restarts.
 
-Run every 15 min by launchd (launchd/com.rawstone.mac-watchdog.plist). Posts a macOS
+Run every 15 min by launchd (launchd/jobs.json, under com.rawstone.mac-jobs). Posts a macOS
 notification (and logs it) when:
   - one process uses more than 8 GB of memory (incl. compressed/swapped; e.g. Herdr's GPU leak)
   - one process stays above 90% CPU for 3 runs in a row (e.g. a stuck BTLEServer);
