@@ -55,7 +55,7 @@ async function newSpaceIn(machine, id) {
   setShared("space-folders.new", { machine, id, before: spaces().map((s) => s.id), until: Date.now() + 60000 });
   const path = id && folders(machine).list.find((f) => f.id === id)?.path;
   const folder = path ? await expand(machine, path).catch(() => null) : null;
-  run("space.new", { ...(machine ? { machine } : {}), ...(folder ? { folder } : {}) });
+  run("space.new", { argv: ["claude"], ...(machine ? { machine } : {}), ...(folder ? { folder } : {}) });
 }
 
 // A rule of "Collect spaces from" takes a folder and everything in it. "~" is
