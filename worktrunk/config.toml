@@ -15,6 +15,13 @@ for f in .env backend/.env frontend/.env; do
   fi
 done
 """
+copy_vscode = """
+# Editor settings (files.exclude for Cursor's Toggle File Visibility and AgentsCompare) are often
+# gitignored, so a new worktree wouldn't have them.
+src="{{ primary_worktree_path }}/.vscode"
+dst="{{ worktree_path }}/.vscode"
+if [ -d "$src" ] && [ ! -e "$dst" ]; then cp -R "$src" "$dst"; fi
+"""
 link_todo = """
 todo="{{ primary_worktree_path }}/TODO.local.md"
 if [ -e "$todo" ] && [ ! -e "{{ worktree_path }}/TODO.local.md" ]; then

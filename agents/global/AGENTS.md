@@ -8,7 +8,8 @@ remove one. The worktrunk plugin's `/worktrunk` skill covers configuration.
 **A background session's worktree guard never stops a task or becomes a step for me**, in every repository and
 session. When it refuses an edit ("call EnterWorktree first"), handle it yourself:
 
-1. `wt switch --create <branch> --no-hooks` in the repo, then EnterWorktree with that `path`.
+1. `wt switch --create <branch> --no-hooks` in the repo, then `[ -d .vscode ] && cp -Rn .vscode <path>/` (editor
+   excludes are often gitignored, and `--no-hooks` skips the hook that copies them), then EnterWorktree with that `path`.
 2. Edit, check and commit there. Run git from the worktree itself: the guard refuses `cd` elsewhere, `-C` and long
    compound commands, so split them and put multi-file work in a script.
 3. For a repo whose `main` is what I read or what syncs (my Obsidian vaults, dev-setup): ExitWorktree `keep`, check
