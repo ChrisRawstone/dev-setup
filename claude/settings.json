@@ -254,7 +254,8 @@
     "cloudflare@cloudflare": false,
     "1password@1password": false,
     "homeclaw@homeclaw": false,
-    "agent-models@dev-setup": true
+    "agent-models@dev-setup": true,
+    "code-cards@dev-setup": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
