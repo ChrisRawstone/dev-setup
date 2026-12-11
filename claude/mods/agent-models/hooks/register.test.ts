@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { agentFor, elapsed, jobFor, modelLine, shortModel, tokens } from './register'
+import { agentFor, elapsed, execThreads, jobFor, modelLine, shortModel, tokens } from './register'
 
 test('model names', () => {
   expect(shortModel('claude-opus-5-5')).toBe('opus 5.5')
@@ -38,4 +38,29 @@ test('an Agent call row finds its agent and model', () => {
   expect(modelLine(undefined, { model: 'haiku' })).toBe('model haiku')
   expect(modelLine(undefined, { subagent_type: 'codex:codex-rescue' })).toBe('codex')
   expect(modelLine(undefined, {})).toBe('')
+})
+
+test('execThreads finds a codex exec under this session and skips other sessions', async () => {
+  const files: Record<string, string> = {
+    '/h/.claude/sessions/100.json': JSON.stringify({ pid: 100, sessionId: 'me' }),
+    '/h/.claude/sessions/200.json': JSON.stringify({ pid: 200, sessionId: 'other' }),
+  }
+  const ps = ['100 1 claude', '101 100 /bin/zsh', '102 101 /opt/homebrew/bin/codex', '200 1 claude', '201 200 codex'].join('\n')
+  const lsof = 'p102\nn/h/.codex/sessions/2026/12/11/rollout-2026-12-11T13-10-27-01a26503-086b-7072-8303-b33c2cc9f316.jsonl\n'
+  let lsofPids = ''
+  const $ = {
+    fs: {
+      list: async () => Object.keys(files).map(f => ({ name: f.split('/').pop(), kind: 'file' })),
+      read: async (p: string) => files[p],
+    },
+    process: {
+      run: async (cmd: string[]) => {
+        if (cmd[0] === 'lsof') { lsofPids = cmd[cmd.indexOf('-p') + 1]; return { stdout: lsof } }
+        return { stdout: ps }
+      },
+    },
+  } as any
+  expect(await execThreads($, '/h', 'me')).toEqual(['01a26503-086b-7072-8303-b33c2cc9f316'])
+  expect(lsofPids).toBe('102')
+  expect(await execThreads($, '/h', 'gone')).toEqual([])
 })

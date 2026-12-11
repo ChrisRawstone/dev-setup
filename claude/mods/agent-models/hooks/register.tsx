@@ -2,7 +2,7 @@ import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 // The status line command only ever sees the main session, so this mod shows the rest:
 // each subagent's model in the agent list, the viewed agent's model and context above
-// the prompt, and Codex jobs (started through the codex plugin) with the model they run.
+// the prompt, and Codex jobs (through the codex plugin or a `codex exec` from Bash) with the model they run.
 
 type CodexJob = { id: string; startedAt: string; threadId?: string; title?: string; model: string; tokens: number }
 
@@ -60,6 +60,37 @@ export function modelLine(a: AgentInfo | undefined, input: unknown): string {
 let jobs: CodexJob[] = [] // module cache, rebuilt each tick (a reload starts it over)
 let debug = '' // with AGENT_MODELS_DEBUG=1, what the last refresh saw, drawn above the prompt
 
+/** Thread ids of `codex exec` runs under this Claude session (e.g. /pre-pr's Astra), found
+ * by walking the process tree from the session's PID to codex processes and their open rollout. */
+export async function execThreads($: EngineInterface, home: string, sid: string): Promise<string[]> {
+  const root = `${home}/.claude/sessions`
+  const owners = new Map<number, string>() // Claude PID -> session id
+  for (const f of await $.fs.list(root)) {
+    if (!/^\d+\.json$/.test(f.name)) continue
+    try {
+      const s = JSON.parse(await $.fs.read(`${root}/${f.name}`))
+      if (Number.isInteger(s.pid) && typeof s.sessionId === 'string') owners.set(s.pid, s.sessionId)
+    } catch {} // a session can exit while its record is read
+  }
+  if (![...owners.values()].includes(sid)) return []
+  const ps = await $.process.run(['ps', '-axo', 'pid=,ppid=,comm='], { timeoutMs: 3000 })
+  const parents = new Map<number, number>()
+  const codex: number[] = []
+  for (const line of ps.stdout.trim().split('\n')) {
+    const [pid, ppid, ...comm] = line.trim().split(/\s+/)
+    parents.set(Number(pid), Number(ppid))
+    if (/(^|\/)codex$/.test(comm.join(' '))) codex.push(Number(pid))
+  }
+  const mine = codex.filter(pid => {
+    let p = pid
+    while (parents.has(p) && !owners.has(p)) p = parents.get(p)! // nearest Claude session wins
+    return owners.get(p) === sid
+  })
+  if (!mine.length) return []
+  const files = await $.process.run(['lsof', '-nP', '-a', '-p', mine.join(','), '-Fn'], { timeoutMs: 3000 })
+  return [...new Set([...files.stdout.matchAll(/\/\.codex\/sessions\/[^\n]*-([0-9a-f-]{36})\.jsonl/g)].map(m => m[1]))]
+}
+
 async function refresh($: EngineInterface) {
   let err = ''
   const home = await $.env.get('HOME')
@@ -79,14 +110,18 @@ async function refresh($: EngineInterface) {
   }
   // Codex's own thread table has the model a job really ran on and its tokens.
   const threads = new Map<string, { model: string; tokens: number }>()
-  const ids = running.map(j => j.threadId).filter((t): t is string => !!t && /^[0-9a-f-]+$/.test(t))
+  const execIds = await execThreads($, home, sid).catch((e: unknown) => { err = `exec discovery failed: ${e}`; return [] as string[] })
+  const ids = [...new Set([...running.map(j => j.threadId), ...execIds])].filter((t): t is string => !!t && /^[0-9a-f-]+$/.test(t))
   if (ids.length) {
-    const sql = `select id, model, tokens_used from threads where id in (${ids.map(i => `'${i}'`).join(',')})`
+    const sql = `select id, model, tokens_used, source, created_at from threads where id in (${ids.map(i => `'${i}'`).join(',')})`
     const out = await $.process.run(['sqlite3', '-readonly', `${home}/.codex/state_5.sqlite`, sql], { timeoutMs: 3000 })
       .catch((e: unknown) => { err = `sqlite3 failed: ${e}`; return null })
     for (const line of out?.stdout.split('\n') ?? []) {
-      const [id, model, used] = line.split('|')
+      const [id, model, used, source, created] = line.split('|')
       if (id) threads.set(id, { model: model ?? 'codex', tokens: Number(used) || 0 })
+      // exec only: the same process also holds Codex's internal auto-review rollout open
+      if (id && source === 'exec' && execIds.includes(id) && !running.some(j => j.threadId === id))
+        running.push({ id, threadId: id, title: 'codex exec', startedAt: new Date(Number(created) * 1000).toISOString() })
     }
   }
   const next = running.map(j => ({ ...j, model: threads.get(j.threadId ?? '')?.model ?? 'codex', tokens: threads.get(j.threadId ?? '')?.tokens ?? 0 }))
