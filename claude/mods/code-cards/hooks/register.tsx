@@ -71,7 +71,11 @@ export const register: Register = on => {
             <Link href={`file://${encodeURI(place.path)}#L${place.start}-L${place.end}`}>
               <Text bold color="suggestion">{name}</Text>
             </Link>
-            <Text color="subtle">{`  ${range}  ·  ${label}`}</Text>
+            <Text color="subtle">{`  ${range}  ·  ${label}  ·  `}</Text>
+            {/* #cursor: AgentsCompare's link.js passes it on to open-in-cursor, which opens Cursor at the line. */}
+            <Link href={`file://${encodeURI(place.path)}:${place.start}#cursor`}>
+              <Text color="subtle" underline>Cursor</Text>
+            </Link>
           </Text>
         ) : (
           <Text wrap="truncate-end">

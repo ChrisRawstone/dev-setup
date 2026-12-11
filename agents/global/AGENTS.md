@@ -146,9 +146,10 @@ hands-on), online research, the simplest solution that works.
 
 Write every local file path I might open (screenshots, code, logs) as a markdown link to its absolute path, in
 every project: `[home-before.png](/private/tmp/.../home-before.png)`, with `:line` when it helps
-(`[server.py:12](/Users/.../server.py:12)`). Claude Code draws it as a `file://` link, and Ctrl-click in Herdr
-opens it: code in its repo's Cursor window, images/PDFs in Preview, the rest in their default app (plugin
-`open-in-cursor` in dev-setup). Bare paths aren't clickable; spaces in a path need %20.
+(`[server.py:12](/Users/.../server.py:12)`). Claude Code draws it as a `file://` link, and Cmd-click in Herdr
+opens it: text and code in Herdr's Changes pane at that line (AgentsCompare's `link.js`), images/PDFs in Preview,
+the rest in their default app (plugin `open-in-cursor` in dev-setup). Bare paths aren't clickable; spaces in a path
+need %20.
 
 When a fenced code block quotes lines of a local file, put its absolute path and line range after the language on
 the opening fence: ```` ```python /Users/.../cases.py:80-93 ```` (no range for a whole file). The `code-cards` mod
