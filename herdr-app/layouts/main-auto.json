@@ -207,6 +207,7 @@
     16
   ],
   "link_handlers": [
+    "agentscompare",
     "open-in-cursor"
   ]
 }
