@@ -11,6 +11,7 @@ mime=missing; [[ -e $path ]] && mime=$(/usr/bin/file -b --mime-type "$path")
 case $mime in
   image/svg+xml|image/*|application/pdf) app=(-a Preview "$path") ;;
   text/html) app=("$path") ;;                      # HTML → its default app, the browser
+  inode/directory) app=(-a Cursor "$path") ;;      # folder → Cursor, as a project
   text/*|application/json|application/xml|application/javascript|inode/x-empty|missing) app=("cursor://file$u${line:+:$line}") ;;
   *) app=("$path") ;;
 esac

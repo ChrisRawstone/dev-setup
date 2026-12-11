@@ -441,6 +441,8 @@ for p, on in s.get('enabledPlugins', {}).items():
       failed "select Xcode" "Get admin (Company Portal -> Promote user to Admin), then: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept"
     fi
   fi
+  # Xcode claims .py, .json, .yaml… on install: hand them to Cursor
+  [[ -d /Applications/Xcode.app ]] && swift "$DOTFILES_DIR/scripts/no-xcode-defaults.swift" >/dev/null && ok "code files open in Cursor, not Xcode"
 
   # Macchiato: own fork, built from source (needs Xcode)
   app_dir=/Applications; [[ -w /Applications && -z "${DEV_SETUP_USER_APPDIR:-}" ]] || app_dir="$HOME/Applications"
