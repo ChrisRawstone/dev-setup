@@ -141,7 +141,7 @@
               "size": {
                 "px": 368
               },
-              "min": 180,
+              "min": 120,
               "max": 900,
               "hidden": true
             }
