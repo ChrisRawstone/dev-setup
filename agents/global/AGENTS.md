@@ -150,6 +150,10 @@ every project: `[home-before.png](/private/tmp/.../home-before.png)`, with `:lin
 opens it: code in its repo's Cursor window, images/PDFs in Preview, the rest in their default app (plugin
 `open-in-cursor` in dev-setup). Bare paths aren't clickable; spaces in a path need %20.
 
+When a fenced code block quotes lines of a local file, put its absolute path and line range after the language on
+the opening fence: ```` ```python /Users/.../cases.py:80-93 ```` (no range for a whole file). The `code-cards` mod
+draws it as a link that opens the file at those lines in Herdr's Changes pane.
+
 # Missing access
 
 When a permission, login, token, key or other access is missing (it blocks a task or cuts it short), first try to get
