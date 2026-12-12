@@ -52,6 +52,9 @@ export CPPFLAGS="-I/opt/homebrew/opt/postgresql@17/include"
 # Java
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
 
+# Rust (Homebrew rustup; cxstatusline builds patched Codex from source with it)
+export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
+
 # Go
 # `go env GOPATH` costs a ~50ms process spawn just to print its own default,
 # so use the default directly and still honour an explicitly exported GOPATH.
