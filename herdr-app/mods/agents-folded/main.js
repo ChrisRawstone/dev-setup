@@ -225,9 +225,11 @@ export default class Agents extends View {
     if (props()?.sortMenu) return this.sortMenu(t);
     const collapsed = narrow();
     const sort = sortOf();
-    let list = agents();
-    this.listed = new Map(list.map((a) => [a.address, a.status]));
     const all = terminals();
+    // Claude reports idle while it waits for background agents; its hc-bg-agents hook counts them.
+    const waiting = new Set(all.filter((k) => Number(k.labels?.bg_agents) > 0).map((k) => k.address));
+    let list = agents().map((a) => waiting.has(a.address) && (a.status === "idle" || a.status === "done") ? { ...a, status: "working" } : a);
+    this.listed = new Map(list.map((a) => [a.address, a.status]));
     this.migratePins(all);
     const shown = focused()?.agent;
     const now = Date.now();

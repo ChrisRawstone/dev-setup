@@ -200,6 +200,14 @@
             "async": true
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.claude/hooks/hc-bg-agents.py"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -233,6 +241,26 @@
             "type": "command",
             "command": "__HOME__/.claude/hooks/hc-session-record.py",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.claude/hooks/hc-bg-agents.py"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.claude/hooks/hc-bg-agents.py"
           }
         ]
       }

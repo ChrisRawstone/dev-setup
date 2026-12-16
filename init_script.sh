@@ -269,6 +269,7 @@ link_config "claude/hooks/allow-personal-deploys.py" "$HOME/.claude/hooks/allow-
 link_config "claude/hooks/blocked-fetch-hint.py" "$HOME/.claude/hooks/blocked-fetch-hint.py"
 link_config "claude/hooks/usage-guard.sh" "$HOME/.claude/hooks/usage-guard.sh"
 link_config "claude/hooks/fork-to-herdr-space.py" "$HOME/.claude/hooks/fork-to-herdr-space.py"
+link_config "claude/hooks/hc-bg-agents.py" "$HOME/.claude/hooks/hc-bg-agents.py"
 render_config "claude/settings.json" "$HOME/.claude/settings.json"
 
 # Codex
