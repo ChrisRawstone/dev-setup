@@ -54,9 +54,13 @@ const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
 // A kept sub-agent (one with a pane) is in agents() too: it keeps its own status, done included.
+// Claude reports idle while it waits for background agents (counted by its hc-bg-agents hook)
+// or Codex jobs (counted by its agent-models mod).
+const waitsOnHelpers = (k) => Number(k?.labels?.bg_agents) > 0 || Number(k?.labels?.codex_jobs) > 0;
 const kidStatus = (k, listed) => {
   if (listed.has(k.address)) return listed.get(k.address);
   const s = k.status;
+  if ((s === "idle" || s === "done") && waitsOnHelpers(k)) return "working";
   return s === "error" ? "blocked" : s === "done" ? "idle" : s;
 };
 const SORTS = [
@@ -226,9 +230,7 @@ export default class Agents extends View {
     const collapsed = narrow();
     const sort = sortOf();
     const all = terminals();
-    // Claude reports idle while it waits for background agents (counted by its hc-bg-agents hook)
-    // or Codex jobs (counted by its agent-models mod).
-    const waiting = new Set(all.filter((k) => Number(k.labels?.bg_agents) > 0 || Number(k.labels?.codex_jobs) > 0).map((k) => k.address));
+    const waiting = new Set(all.filter(waitsOnHelpers).map((k) => k.address));
     let list = agents().map((a) => waiting.has(a.address) && (a.status === "idle" || a.status === "done") ? { ...a, status: "working" } : a);
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     this.migratePins(all);
