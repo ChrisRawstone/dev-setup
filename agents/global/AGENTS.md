@@ -143,6 +143,13 @@ When I say "investigate" (anywhere in a message, in every repository and session
 `/investigate` skill: three parallel agents with different angles (prior art, best practice,
 hands-on), online research, the simplest solution that works.
 
+# Codex (Astra, Sol)
+
+**Run Codex only through the `codex:codex-rescue` agent**, in every repository and session, so it shows as an agent in
+Claude's agent list while it works; never as a raw `codex exec` in a background shell. If the agent's run fails (a wrong
+model name, say), fix the prompt and start the agent again. Model names: Astra 6.3 is `gpt-6.3-astra` (not `astra-6.3`),
+Sol is `gpt-6.2-sol`.
+
 # File paths in replies
 
 Write every local file path I might open (screenshots, code, logs) as a markdown link to its absolute path, in
