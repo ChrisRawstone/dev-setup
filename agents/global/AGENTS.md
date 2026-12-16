@@ -134,7 +134,7 @@ A bot check, 403, 429, captcha, "Just a moment", security checkpoint, empty JS p
 give up, in every project and session. Use the `blocked-fetch` skill (`~/.claude/skills/blocked-fetch/SKILL.md`) and
 go down its ladder: its `fetch.py` (curl_cffi browser fingerprints, headless Chrome, Apify, in one command), a
 Cloudflare "Verify you are human" box or login solved yourself in the real Chrome hidden in the background (the skill's
-`bg-chrome.sh`, never `--headed`, which pops up on my screen; you're allowed to get through these checks), an archive copy or API, then Codex (the `codex:codex-rescue` agent). Only call a page unreadable after that, saying what
+`bg-chrome.sh`, never `--headed`, which pops up on my screen; you're allowed to get through these checks), an archive copy or API, then Codex (the `codex-run` agent). Only call a page unreadable after that, saying what
 each step returned. Pass this to subagents that fetch pages. Public docs often also live on GitHub (`gh api`).
 
 # Investigate
@@ -145,10 +145,11 @@ hands-on), online research, the simplest solution that works.
 
 # Codex (Astra, Sol)
 
-**Run Codex only through the `codex:codex-rescue` agent**, in every repository and session, so it shows as an agent in
-Claude's agent list while it works; never as a raw `codex exec` in a background shell. If the agent's run fails (a wrong
-model name, say), fix the prompt and start the agent again. Model names: Astra 6.3 is `gpt-6.3-astra` (not `astra-6.3`),
-Sol is `gpt-6.2-sol`.
+**Run Codex only through the `codex-run` agent** (dev-setup `claude/agents/codex-run.md`), in every repository and
+session: it stays alive until the Codex job ends, so the job shows in Claude's agent list and as working in herdr-app the
+whole time. Never a raw `codex exec` in a background shell, and not `codex:codex-rescue`, which hands long jobs off to the
+background and disappears. If a run fails (a wrong model name, say), fix the prompt and start the agent again. Model
+names: Astra 6.3 is `gpt-6.3-astra` (not `astra-6.3`), Sol is `gpt-6.2-sol`.
 
 # File paths in replies
 

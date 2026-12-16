@@ -91,6 +91,17 @@ export async function execThreads($: EngineInterface, home: string, sid: string)
   return [...new Set([...files.stdout.matchAll(/\/\.codex\/sessions\/[^\n]*-([0-9a-f-]{36})\.jsonl/g)].map(m => m[1]))]
 }
 
+let labeled = -1 // the codex_jobs count last put on the herdr terminal
+
+/** herdr-app's sidebar shows this terminal as working while codex_jobs > 0 (dev-setup agents-folded mod):
+ * a Codex job outlives the subagent that started it, and Claude reports idle meanwhile. */
+async function labelJobs($: EngineInterface, home: string) {
+  const term = await $.env.get('HC_TERMINAL_ID')
+  if (!term || jobs.length === labeled) return
+  const r = await $.process.run([`${home}/.local/bin/hc`, 'label', term, `codex_jobs=${jobs.length || ''}`], { timeoutMs: 3000 }).catch(() => null)
+  if (r?.exitCode === 0) labeled = jobs.length
+}
+
 async function refresh($: EngineInterface) {
   let err = ''
   const home = await $.env.get('HOME')
@@ -126,6 +137,7 @@ async function refresh($: EngineInterface) {
   }
   const next = running.map(j => ({ ...j, model: threads.get(j.threadId ?? '')?.model ?? 'codex', tokens: threads.get(j.threadId ?? '')?.tokens ?? 0 }))
   jobs = next
+  await labelJobs($, home)
   if (await $.env.get('AGENT_MODELS_DEBUG')) debug = `sid ${sid.slice(0, 8)} · ${dirs.length} dirs · ${running.length} running · ${threads.size} threads${err ? ' · ' + err : ''}`
   // Redraw each tick: elapsed times, tokens and the viewed agent's context move.
   $.ui.invalidate('ui.render')

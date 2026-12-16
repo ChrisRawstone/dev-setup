@@ -226,8 +226,9 @@ export default class Agents extends View {
     const collapsed = narrow();
     const sort = sortOf();
     const all = terminals();
-    // Claude reports idle while it waits for background agents; its hc-bg-agents hook counts them.
-    const waiting = new Set(all.filter((k) => Number(k.labels?.bg_agents) > 0).map((k) => k.address));
+    // Claude reports idle while it waits for background agents (counted by its hc-bg-agents hook)
+    // or Codex jobs (counted by its agent-models mod).
+    const waiting = new Set(all.filter((k) => Number(k.labels?.bg_agents) > 0 || Number(k.labels?.codex_jobs) > 0).map((k) => k.address));
     let list = agents().map((a) => waiting.has(a.address) && (a.status === "idle" || a.status === "done") ? { ...a, status: "working" } : a);
     this.listed = new Map(list.map((a) => [a.address, a.status]));
     this.migratePins(all);
