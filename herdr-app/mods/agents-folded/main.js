@@ -176,9 +176,13 @@ export default class Agents extends View {
   }
 
   // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.
+  // A finished one without a pane (idle claude waiting for a prompt) is left out, unless something under it still runs.
   tree(all, addr, lead = []) {
-    const kids = all.filter((k) => k.parent === addr && k.state === "live");
-    return kids.flatMap((k, i) => {
+    const kids = all
+      .filter((k) => k.parent === addr && k.state === "live")
+      .map((k) => ({ k, below: this.tree(all, k.address) }))
+      .filter(({ k, below }) => this.listed.has(k.address) || kidStatus(k, this.listed) !== "idle" || below.length);
+    return kids.flatMap(({ k }, i) => {
       const last = i === kids.length - 1;
       return [
         { t: k, lines: [...lead, last ? "└" : "├"] },
