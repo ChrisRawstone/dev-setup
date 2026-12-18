@@ -36,26 +36,20 @@ If the brief says "computer use", follow "Computer use" below instead of steps 1
 ## Computer use
 
 Codex reaches Mac apps only through the local app-server daemon (the companion's own app server has no
-computer use and fails with "native pipe startup failed"), so run it with `codex exec --remote unix://`:
+computer use and fails with "native pipe startup failed"), so run it with `codex exec --remote unix://`. Use these
+commands exactly as written, each as its own Bash call, in the open: no `nohup`, `&`, temp files or other commands
+around them. If auto mode blocks one, return the block and its reason; don't try another route.
 
-1. Launch, with the task text minus the model/effort/write/computer-use words:
+1. `codex app-server daemon start` (starts the daemon if it isn't running).
+
+2. Run the task in the foreground with a 600000 ms timeout (never `run_in_background`), with the task text minus
+   the model/effort/write/computer-use words. Add `--model`/`-c model_reasoning_effort=` only when given:
 
    ```sh
-   codex app-server daemon start >/dev/null 2>&1
-   P=$(mktemp); O=$(mktemp); L=$(mktemp); cat > "$P" <<'TASK'
+   codex exec --remote unix:// --skip-git-repo-check [--model <model>] [-c model_reasoning_effort=<effort>] - 2>/dev/null <<'TASK'
    <the task text>
    TASK
-   nohup codex exec --remote unix:// --skip-git-repo-check [--model <model>] [-c model_reasoning_effort=<effort>] -o "$O" - < "$P" > "$L" 2>&1 &
-   echo "pid=$! out=$O log=$L"
    ```
 
-   Add `--model`/`-c model_reasoning_effort=` only when given.
-
-2. Wait in the foreground, one call at a time, until it prints `done` (never `run_in_background`):
-
-   ```sh
-   for i in $(seq 48); do kill -0 <pid> 2>/dev/null || break; sleep 5; done; kill -0 <pid> 2>/dev/null && echo running || echo done
-   ```
-
-3. Return exactly the contents of `<out>`, with no comment before or after. If it is empty, return the last 40
-   lines of `<log>`.
+3. Return exactly what it printed (Codex's final answer), with no comment before or after. If it printed nothing,
+   return "Codex returned no answer" and the output of `codex app-server daemon version`.
