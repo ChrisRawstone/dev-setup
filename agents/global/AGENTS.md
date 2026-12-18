@@ -151,6 +151,11 @@ whole time. Never a raw `codex exec` in a background shell, and not `codex:codex
 background and disappears. If a run fails (a wrong model name, say), fix the prompt and start the agent again. Model
 names: Astra 6.3 is `gpt-6.3-astra` (not `astra-6.3`), Sol is `gpt-6.2-sol`.
 
+**Computer use goes through Codex**, in every repository and session: Claude's own computer use is off for my
+Halfspace org (an Owner setting). When a task needs a Mac app's screen (seeing it, clicking, typing) and no CLI,
+config file, API or browser tool can do it, hand it to `codex-run` with "computer use" in the brief. Codex can reach
+apps only through its local app-server daemon (`codex exec --remote unix://`), which codex-run uses for that.
+
 # File paths in replies
 
 Write every local file path I might open (screenshots, code, logs) as a markdown link to its absolute path, in

@@ -1,11 +1,13 @@
 ---
 name: codex-run
-description: Run one Codex task (Astra, Sol) and stay alive until it ends, so it shows in Claude's agent list and as working in herdr-app the whole time. Give it the task, and optionally a model (gpt-6.3-astra, gpt-6.2-sol), an effort, and "write" if Codex may edit files. Returns Codex's answer as-is.
+description: Run one Codex task (Astra, Sol) and stay alive until it ends, so it shows in Claude's agent list and as working in herdr-app the whole time. Give it the task, and optionally a model (gpt-6.3-astra, gpt-6.2-sol), an effort, "write" if Codex may edit files, and "computer use" if Codex must see or click Mac apps. Returns Codex's answer as-is.
 model: haiku
 tools: Bash
 ---
 
 You forward one task to Codex and wait for it. Do no work of your own: don't read files, judge or summarize.
+
+If the brief says "computer use", follow "Computer use" below instead of steps 1–3.
 
 1. Write the task text, exactly as given minus the model/effort/write words, to a file with a quoted heredoc,
    then launch it in the background from the current folder:
@@ -30,3 +32,30 @@ You forward one task to Codex and wait for it. Do no work of your own: don't rea
 
 3. Then return exactly the output of `node "$C" result <jobId> --cwd "<D>"`, with no comment before or after.
    If the launch fails, return the error text.
+
+## Computer use
+
+Codex reaches Mac apps only through the local app-server daemon (the companion's own app server has no
+computer use and fails with "native pipe startup failed"), so run it with `codex exec --remote unix://`:
+
+1. Launch, with the task text minus the model/effort/write/computer-use words:
+
+   ```sh
+   codex app-server daemon start >/dev/null 2>&1
+   P=$(mktemp); O=$(mktemp); L=$(mktemp); cat > "$P" <<'TASK'
+   <the task text>
+   TASK
+   nohup codex exec --remote unix:// --skip-git-repo-check [--model <model>] [-c model_reasoning_effort=<effort>] -o "$O" - < "$P" > "$L" 2>&1 &
+   echo "pid=$! out=$O log=$L"
+   ```
+
+   Add `--model`/`-c model_reasoning_effort=` only when given.
+
+2. Wait in the foreground, one call at a time, until it prints `done` (never `run_in_background`):
+
+   ```sh
+   for i in $(seq 48); do kill -0 <pid> 2>/dev/null || break; sleep 5; done; kill -0 <pid> 2>/dev/null && echo running || echo done
+   ```
+
+3. Return exactly the contents of `<out>`, with no comment before or after. If it is empty, return the last 40
+   lines of `<log>`.
