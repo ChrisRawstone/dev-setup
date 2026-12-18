@@ -17,6 +17,8 @@ fake security 'print fakepw'
 fake networksetup '[[ $1 == -getairportpower ]] && { print "Wi-Fi Power (en0): ${$(cat $FAKE/power 2>/dev/null):-On}"; exit }
 print -r -- "networksetup $*" >> $FAKE/calls; [[ $1 == -setairportnetwork ]] && cat $FAKE/joinout 2>/dev/null'
 fake sleep 'print -r -- "sleep $1" >> $FAKE/calls'
+# Macchiato on unless $FAKE/idle exists; hc (under the fake HOME) is written per test when AGENT is set.
+fake pmset '[[ -e $FAKE/idle ]] || print "pid 1(Macchiato): PreventUserIdleSystemSleep named: \"Macchiato is keeping your Mac awake\""'
 fake hotspot-wake 'print -r -- "wake $1" >> $FAKE/calls; print "hotspot on: $1"'
 fake swiftc "cp $T/bin/hotspot-wake \$4"
 
@@ -25,7 +27,7 @@ check() { if eval "$2"; then pass+=1; print "ok   $1"; else fail+=1; print "FAIL
 # t <name> <ips> <lid> <net> <expected networksetup/sleep/wake calls, ; separated>
 # Optional env: SSID (default Virus, '' = no file), JOINOUT (what a join prints), CYCLED=1 (cycled < 5 min ago),
 # POWER=Off (Wi-Fi off), LEFT/TRIED=<minutes> (fell back from Wi-Fi / last retried Wi-Fi that long ago),
-# PREV=<status of the last run>.
+# PREV=<status of the last run>, IDLE=1 (Macchiato off, no hc), AGENT=<hc status of one claude-code agent>.
 age() { touch -t $(date -v-${2}M +%Y%m%d%H%M.%S) $1 }
 t() {
   export FAKE=$T/$1; local st=$FAKE/home/.local/state/hotspot-rejoin
@@ -35,6 +37,10 @@ t() {
   [[ $JOINOUT ]] && print -r -- $JOINOUT > $FAKE/joinout
   [[ $CYCLED ]] && touch $st/cycled
   [[ $POWER ]] && print $POWER > $FAKE/power
+  [[ $IDLE || $AGENT ]] && touch $FAKE/idle
+  [[ $AGENT ]] && { mkdir -p $FAKE/home/.local/bin; print -r -- "#!/bin/zsh
+print '{\"terminals\":[{\"agent\":\"claude-code\",\"status\":\"$AGENT\"},{\"status\":\"working\"}]}'" > $FAKE/home/.local/bin/hc
+    chmod +x $FAKE/home/.local/bin/hc }
   [[ $LEFT ]] && age $st/left-wifi $LEFT; [[ $TRIED ]] && age $st/tried-wifi $TRIED; [[ $PREV ]] && print -r -- $PREV > $st/status
   HOME=$FAKE/home PATH=$T/bin:/usr/bin:/bin /bin/zsh $SCRIPT > $FAKE/out 2>&1
   local want=$5 got=$(paste -sd";" $FAKE/calls)
@@ -81,6 +87,12 @@ LEFT=30 TRIED=0 t retry-found-no-wifi - Yes down "$D;$WJ;$W$C"
 check "retry-found-no-wifi stops retries" '! left && grep -q "no Wi-Fi in range" $FAKE/out'
 PREV="hotspot, lid closed: Yes" t dropped-off-hotspot - Yes down "$D;$WJ;$W$C"
 check "dropped-off-hotspot does not mark Wi-Fi" '! left'
+# Only while something needs the connection.
+IDLE=1 t idle-no-fallback          10.0.0.5 Yes down "$D"
+AGENT=working t agent-working      "10.0.0.5 172.20.10.6" Yes down "$D;$WJ"
+AGENT=blocked t agent-waiting      "10.0.0.5 172.20.10.6" Yes down "$D;$WJ"
+AGENT=done t agent-done            10.0.0.5 Yes down "$D"
+IDLE=1 LEFT=15 t idle-still-goes-back-to-wifi 172.20.10.6 No down "$C"
 # The status line is logged once per change, not every run.
 t status-once         10.0.0.5    No  up     ''
 HOME=$FAKE/home PATH=$T/bin:/usr/bin:/bin /bin/zsh $SCRIPT > $FAKE/out2 2>&1
