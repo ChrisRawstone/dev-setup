@@ -1,4 +1,4 @@
-import type { Register } from 'claude-code'
+import type { Register, UiPressArgument } from 'claude-code'
 
 // Pretty names for the header; anything else shows as written.
 const NAMES: Record<string, string> = {
@@ -54,7 +54,7 @@ export const register: Register = on => {
     // While streaming, keep the engine's own live preview.
     if (!e.props.isClosed) return next(e)
 
-    const { Box, Text, Code, Link } = $.ui.resolve(e)
+    const { Box, Text, Code, Link, Button } = $.ui.resolve(e)
     const { language, source } = e.props
     const code = source.replace(/\n$/, '')
     const lines = code ? code.split('\n').length : 0
@@ -63,8 +63,16 @@ export const register: Register = on => {
     const name = place?.path.split('/').pop()
     const range = place && (place.end > place.start ? `Ln ${place.start}–${place.end}` : `Ln ${place.start}`)
 
+    // The raw code, without the card's border or line numbers, which a mouse selection would pick up.
+    const copy = async (press: UiPressArgument) => {
+      const r = await $.ui.copy({ text: code, surface: press.surface })
+      $.ui.toast(r.isCopied ? `Copied ${lines} ${lines === 1 ? 'line' : 'lines'}` : `Copy failed: ${r.reason}`)
+    }
+
     return (
       <Box flexDirection="column" width="100%" minWidth={0} borderStyle="round" borderColor="subtle" marginY={1} paddingX={1}>
+        <Box flexDirection="row" minWidth={0}>
+        <Box flexGrow={1} minWidth={0}>
         {place ? (
           <Text wrap="truncate-end">
             {/* link.js in AgentsCompare's herdr mod opens #L links in the Changes diff pane. */}
@@ -83,6 +91,9 @@ export const register: Register = on => {
             <Text color="subtle">{`  ${lines} ${lines === 1 ? 'line' : 'lines'}`}</Text>
           </Text>
         )}
+        </Box>
+        <Button plain dimColor label="Copy" onPress={copy} />
+        </Box>
         {/* No per-side borders in the API: a long rule cut at the card's edge. */}
         <Text color="subtle" wrap="truncate-end">{'─'.repeat(300)}</Text>
         <Box flexDirection="column" minWidth={0}>
