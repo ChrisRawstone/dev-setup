@@ -10,7 +10,9 @@ fake() { print -r -- "#!/bin/zsh"$'\n'"$2" > $T/bin/$1; chmod +x $T/bin/$1 }
 fake ipconfig 'n=$(( $(cat $FAKE/n 2>/dev/null || echo 0) + 1 )); print $n > $FAKE/n
 ip=$(sed -n "${n}p" $FAKE/ips); [[ -z $ip ]] && ip=$(tail -1 $FAKE/ips); [[ $ip == - ]] || print $ip'
 fake ioreg 'print "  |   \"AppleClamshellState\" = $(<$FAKE/lid)"'
-fake curl '[[ $(<$FAKE/net) == up ]] && print "<HTML><BODY>Success</BODY></HTML>"'
+# curl answers per call from $FAKE/net (e.g. "down up": fails once, then works; the last repeats).
+fake curl 'n=$(( $(cat $FAKE/cn 2>/dev/null || echo 0) + 1 )); print $n > $FAKE/cn
+r=$(sed -n "${n}p" $FAKE/net); [[ -z $r ]] && r=$(tail -1 $FAKE/net); [[ $r == up ]] && print "<HTML><BODY>Success</BODY></HTML>"'
 fake security 'print fakepw'
 fake networksetup '[[ $1 == -getairportpower ]] && { print "Wi-Fi Power (en0): ${$(cat $FAKE/power 2>/dev/null):-On}"; exit }
 print -r -- "networksetup $*" >> $FAKE/calls; [[ $1 == -setairportnetwork ]] && cat $FAKE/joinout 2>/dev/null'
@@ -20,42 +22,67 @@ fake swiftc "cp $T/bin/hotspot-wake \$4"
 
 integer pass=0 fail=0
 check() { if eval "$2"; then pass+=1; print "ok   $1"; else fail+=1; print "FAIL $1"; sed 's/^/  out: /' $FAKE/out; fi }
-# t <name> <ips> <lid> <net> <on-hotspot: new|old|none> <expected networksetup/sleep calls, ; separated>
+# t <name> <ips> <lid> <net> <expected networksetup/sleep/wake calls, ; separated>
 # Optional env: SSID (default Virus, '' = no file), JOINOUT (what a join prints), CYCLED=1 (cycled < 5 min ago),
-# POWER=Off (Wi-Fi off).
+# POWER=Off (Wi-Fi off), LEFT/TRIED=<minutes> (fell back from Wi-Fi / last retried Wi-Fi that long ago),
+# PREV=<status of the last run>.
+age() { touch -t $(date -v-${2}M +%Y%m%d%H%M.%S) $1 }
 t() {
   export FAKE=$T/$1; local st=$FAKE/home/.local/state/hotspot-rejoin
   mkdir -p $st $FAKE/home/.config/hotspot-rejoin; : > $FAKE/calls
-  print -l -- ${=2} > $FAKE/ips; print $3 > $FAKE/lid; print $4 > $FAKE/net
-  case $5 in new) touch $st/on-hotspot;; old) touch -t $(date -v-4H +%Y%m%d%H%M) $st/on-hotspot;; esac
+  print -l -- ${=2} > $FAKE/ips; print $3 > $FAKE/lid; print -l -- ${=4} > $FAKE/net
   [[ ${SSID-Virus} ]] && print -r -- ${SSID-Virus} > $FAKE/home/.config/hotspot-rejoin/ssid
   [[ $JOINOUT ]] && print -r -- $JOINOUT > $FAKE/joinout
   [[ $CYCLED ]] && touch $st/cycled
   [[ $POWER ]] && print $POWER > $FAKE/power
+  [[ $LEFT ]] && age $st/left-wifi $LEFT; [[ $TRIED ]] && age $st/tried-wifi $TRIED; [[ $PREV ]] && print -r -- $PREV > $st/status
   HOME=$FAKE/home PATH=$T/bin:/usr/bin:/bin /bin/zsh $SCRIPT > $FAKE/out 2>&1
-  local want=$6 got=$(paste -sd";" $FAKE/calls)
+  local want=$5 got=$(paste -sd";" $FAKE/calls)
   check "$1" '[[ $got == "$want" ]] || { print "  want: $want\n  got:  $got"; false }'
 }
-J="wake Virus;networksetup -setairportnetwork en0 Virus fakepw"
+D="sleep 3;sleep 3"                                 # 3 failed internet checks
+WJ="wake Virus;networksetup -setairportnetwork en0 Virus fakepw"
+J="networksetup -setairportnetwork en0 Virus fakepw"
+F="$WJ;sleep 3;$J;sleep 3;$J"                       # wake, then 3 failed joins
 C="networksetup -setairportpower en0 off;sleep 2;networksetup -setairportpower en0 on"
 W=$(repeat 20 print -n "sleep 1;")
+NF="Could not find network Virus."
 
-t on-hotspot         172.20.10.6 Yes down old  ''
-check "on-hotspot marks the time" '[[ -n $(find $FAKE/home/.local/state/hotspot-rejoin/on-hotspot -mmin -1) ]]'
-t lid-open           10.0.0.5    No  down new  ''
-t not-on-hotspot-3h  10.0.0.5    Yes down old  ''
-t never-on-hotspot   -           Yes down none ''
-t internet-ok        10.0.0.5    Yes up   new  ''
-t join-works         "- - 172.20.10.6" Yes down new "$J;sleep 1"
-check "join-works logs it" 'grep -q "back on the hotspot after 2 s" $FAKE/out'
-t captive-portal     "192.168.1.9 172.20.10.6" Yes down new "$J"
-JOINOUT="Could not find network Virus." t not-advertising - Yes down new "$J;$C"
-check "not-advertising logs why" 'grep -q "joining Virus: Could not find network Virus." $FAKE/out && grep -q "waking Virus: hotspot on: Virus" $FAKE/out'
-t joined-no-address  -           Yes down new  "$J;${W}$C"
-JOINOUT="Could not find network Virus." CYCLED=1 t cycled-recently - Yes down new "$J"
-SSID= t no-ssid-file -           Yes down new  "$C"
+t on-hotspot          172.20.10.6 Yes down   ''
+t internet-ok         10.0.0.5    Yes up     ''
+t internet-ok-lid-open 10.0.0.5   No  up     ''
+t one-slow-check      10.0.0.5    Yes "down up" "sleep 3"
+t join-works          "- - 172.20.10.6" Yes down "$D;$WJ;sleep 1"
+check "join-works logs it" 'grep -q "on the hotspot after 2 s" $FAKE/out && grep -q "waking Virus: hotspot on: Virus" $FAKE/out'
+t captive-portal      "192.168.1.9 172.20.10.6" Yes down "$D;$WJ"
+t lid-open-falls-back "10.0.0.5 172.20.10.6" No down "$D;$WJ"
+JOINOUT=$NF t not-advertising - Yes down "$D;$F;$C"
+check "not-advertising logs every try" '[[ $(grep -c "joining Virus (try [123]): $NF" $FAKE/out) == 3 ]]'
+JOINOUT=$NF t lid-open-no-cycle - No down "$D;$F"
+t joined-no-address   -           Yes down   "$D;$WJ;${W}$C"
+JOINOUT=$NF CYCLED=1 t cycled-recently - Yes down "$D;$F"
+POWER=Off t wifi-off-lid-closed - Yes down "$D;networksetup -setairportpower en0 on"
+POWER=Off t wifi-off-lid-open   - No  down "$D"
+SSID= t no-ssid-file  -           Yes down   "$D;$C"
+left() { [[ -e $FAKE/home/.local/state/hotspot-rejoin/left-wifi ]] }
+# Going back to Wi-Fi.
+LEFT=15 t retry-wifi              172.20.10.6 No down "$C"
+check "retry-wifi logs it" 'grep -q "trying Wi-Fi again" $FAKE/out'
+LEFT=5 t retry-wifi-too-soon      172.20.10.6 No down ''
+LEFT=200 t retry-wifi-expired     172.20.10.6 No down ''
+LEFT=30 TRIED=5 t retried-recently 172.20.10.6 No down ''
+LEFT=30 TRIED=0 t retry-picked-hotspot 172.20.10.6 No down ''
+check "retry-picked-hotspot stops retries" '! left'
+t fallback-from-wifi              "10.0.0.5 172.20.10.6" No down "$D;$WJ"
+check "fallback-from-wifi marks it" 'left'
+PREV="other network, lid closed: Yes" t wifi-vanished - Yes down "$D;$WJ;$W$C"
+check "wifi-vanished marks it" 'left'
+LEFT=30 TRIED=0 t retry-found-no-wifi - Yes down "$D;$WJ;$W$C"
+check "retry-found-no-wifi stops retries" '! left && grep -q "no Wi-Fi in range" $FAKE/out'
+PREV="hotspot, lid closed: Yes" t dropped-off-hotspot - Yes down "$D;$WJ;$W$C"
+check "dropped-off-hotspot does not mark Wi-Fi" '! left'
 # The status line is logged once per change, not every run.
+t status-once         10.0.0.5    No  up     ''
 HOME=$FAKE/home PATH=$T/bin:/usr/bin:/bin /bin/zsh $SCRIPT > $FAKE/out2 2>&1
-check "status logged once" '[[ $(grep -c "no network, lid closed: Yes" $FAKE/out) == 1 && ! -s $FAKE/out2 ]]'
-POWER=Off t wifi-off -           Yes down new  "networksetup -setairportpower en0 on"
+check "status logged once" '[[ $(grep -c "other network, lid closed: No" $FAKE/out) == 1 && ! -s $FAKE/out2 ]]'
 print "$pass passed, $fail failed"; (( fail == 0 ))

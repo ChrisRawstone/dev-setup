@@ -1,12 +1,17 @@
 #!/bin/zsh
-# Gets a closed Mac (agent running in a backpack, Macchiato on) back onto the iPhone Personal Hotspot after
-# it falls off. macOS doesn't rejoin by itself, and the iPhone stops advertising the hotspot a few minutes
-# after the last device leaves (seen here: gone 2.5 min after the Mac left), so a join by name then fails.
+# Falls back to the iPhone Personal Hotspot whenever Wi-Fi has no internet, e.g. a closed Mac running an
+# agent in a backpack (Macchiato on) that drops off the hotspot. macOS doesn't do this by itself, and the
+# iPhone stops advertising the hotspot a few minutes after the last device leaves (seen here: gone 2.5 min
+# after the Mac left), so a plain join by name then fails. macOS doesn't reliably move back to a saved Wi-Fi
+# network either (once after 40 s, once not within 3 min), so this script does that too.
 #
-# Run every 30 s by launchd (launchd/jobs.json, under com.rawstone.mac-jobs). Does nothing unless the lid
-# is closed, the Mac was on the hotspot (172.20.10.x, the iPhone's fixed subnet) in the last 3 h, and the
-# internet is gone. Then wakes the hotspot over Bluetooth (hotspot-wake.swift, the Wi-Fi menu's Instant
-# Hotspot request) and joins it by name. If that fails it turns Wi-Fi off and on (at most every 5 min).
+# Run every 30 s by launchd (launchd/jobs.json, under com.rawstone.mac-jobs). When captive.apple.com fails 3
+# times in a row, it wakes the hotspot over Bluetooth (hotspot-wake.swift, the Wi-Fi menu's Instant Hotspot
+# request) and joins it by name, up to 3 tries. With the lid closed it also turns Wi-Fi back on if it is off,
+# and turns Wi-Fi off and on (at most every 5 min) when the join fails; with the lid open it leaves both to
+# the user. After falling back from a Wi-Fi network that had no internet or vanished (a router restart), it
+# tries Wi-Fi again every 10 min for 3 h: a Wi-Fi cycle, so macOS picks its saved network. If that still has no
+# internet the next run falls back again; if macOS finds no Wi-Fi at all (you walked off), the retries stop.
 # Logs each change of network or lid, and every attempt, to ~/Library/Logs/hotspot-rejoin.log.
 #
 # The name and password are kept off this public repo (both in 1Password "dev-setup – iPhone Personal
@@ -25,29 +30,44 @@ hotspot() { [[ $(ipconfig getifaddr en0) == 172.20.10.* ]] }
 ip=$(ipconfig getifaddr en0)
 lid=$(ioreg -r -k AppleClamshellState -d 1 | grep -o '"AppleClamshellState" = [A-Za-z]*' | awk '{print $3}')
 case $ip in 172.20.10.*) net=hotspot;; '') net="no network";; *) net="other network";; esac
-now="$net, lid closed: $lid"
-[[ $(cat $S/status 2>/dev/null) == $now ]] || { log "$now"; print -r -- $now > $S/status }
+now="$net, lid closed: $lid" prev=$(cat $S/status 2>/dev/null)
+retried=$(find $S/tried-wifi -mmin -1 2>/dev/null)  # a Wi-Fi retry in the last minute
+[[ $prev == $now ]] || { log "$now"; print -r -- $now > $S/status }
 
 if [[ $net == hotspot ]]; then
-  touch $S/on-hotspot
   # Apple: "When you're not using the hotspot, your devices automatically disconnect"; keep some traffic going.
-  [[ $lid == Yes ]] && online
+  online
+  [[ -n $retried && -e $S/left-wifi ]] && { rm $S/left-wifi; log "macOS picked the hotspot: no Wi-Fi to go back to" }
+  if [[ -n $(find $S/left-wifi -mmin +10 -mmin -180 2>/dev/null) && -z $(find $S/tried-wifi -mmin -10 2>/dev/null) ]]; then
+    touch $S/tried-wifi; log "trying Wi-Fi again"
+    networksetup -setairportpower en0 off; sleep 2; networksetup -setairportpower en0 on
+  fi
   exit 0
 fi
-[[ $lid == Yes && -n $(find $S/on-hotspot -mmin -180 2>/dev/null) ]] || exit 0
-online && exit 0
+for i in 1 2 3; do online && exit 0; (( i < 3 )) && sleep 3; done  # one slow answer is no reason to switch
 
-networksetup -getairportpower en0 | grep -q ': On' || { log "Wi-Fi was off, turning it on"; networksetup -setairportpower en0 on; exit 0 }
+if ! networksetup -getairportpower en0 | grep -q ': On'; then
+  [[ $lid == Yes ]] && { log "Wi-Fi was off, turning it on"; networksetup -setairportpower en0 on }
+  exit 0  # with the lid open, Wi-Fi off is the user's choice
+fi
 ssid=$(cat ~/.config/hotspot-rejoin/ssid 2>/dev/null)
 pw=$(security find-generic-password -s hotspot-rejoin -w 2>/dev/null)
+if [[ $net == "other network" || $prev == "other network"* ]]; then touch $S/left-wifi  # try it again later
+elif [[ -n $retried && -e $S/left-wifi ]]; then rm $S/left-wifi; log "no Wi-Fi in range: staying on the hotspot"; fi
 if [[ -n $ssid && -n $pw ]]; then
-  log "waking $ssid: $($WAKE $ssid 2>&1 | tail -1)"
-  out=$(networksetup -setairportnetwork en0 "$ssid" "$pw" 2>&1)  # exits 0 even when it fails; prints only then
-  log "joining $ssid: ${out:-ok}"
+  log "no internet on $net; waking $ssid: $($WAKE $ssid 2>&1 | tail -1)"
+  for try in 1 2 3; do  # the iPhone can take a few seconds to advertise after the wake
+    out=$(networksetup -setairportnetwork en0 "$ssid" "$pw" 2>&1)  # exits 0 even when it fails; prints only then
+    log "joining $ssid (try $try): ${out:-ok}"
+    [[ -z $out ]] && break
+    (( try < 3 )) && sleep 3
+  done
   # DHCP can take several seconds; cutting it short with a Wi-Fi cycle would undo a good join.
-  [[ -z $out ]] && for i in {1..20}; do hotspot && { log "back on the hotspot after ${i} s"; exit 0 }; sleep 1; done
+  [[ -z $out ]] && for i in {1..20}; do hotspot && { log "on the hotspot after ${i} s"; exit 0 }; sleep 1; done
 fi
-# A Wi-Fi cycle restarts macOS's own auto-join; doing it more often would cut that short.
+# A Wi-Fi cycle restarts macOS's own auto-join; doing it more often would cut that short. With the lid open the
+# user may be busy on that Wi-Fi (a login page, say), so it is left to them.
+[[ $lid == Yes ]] || exit 0
 [[ -n $(find $S/cycled -mmin -5 2>/dev/null) ]] && exit 0
 touch $S/cycled; log "cycling Wi-Fi"
 networksetup -setairportpower en0 off; sleep 2; networksetup -setairportpower en0 on

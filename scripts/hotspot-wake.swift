@@ -36,5 +36,5 @@ final class Delegate: NSObject {
 let delegate = Delegate(), session = cls.init()
 session.perform(NSSelectorFromString("setDelegate:"), with: delegate)
 session.perform(NSSelectorFromString("startBrowsing"))
-DispatchQueue.main.asyncAfter(deadline: .now() + 30) { print(delegate.asked ? "no answer within 30 s" : "no iPhone found within 30 s"); exit(1) }
+DispatchQueue.main.asyncAfter(deadline: .now() + 15) { print(delegate.asked ? "no answer within 15 s" : "no iPhone found within 15 s"); exit(1) }
 RunLoop.main.run()
