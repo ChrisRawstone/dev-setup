@@ -7,7 +7,8 @@
 # internet is gone. Then joins the hotspot by name, and if that fails turns Wi-Fi off and on so macOS
 # auto-joins (Instant Hotspot is set to join automatically).
 #
-# The name and password are kept off this public repo:
+# The name and password are kept off this public repo (both in 1Password "dev-setup – iPhone Personal
+# Hotspot Wi-Fi password"):
 #   mkdir -p ~/.config/hotspot-rejoin && print -r -- "<iPhone name>" > ~/.config/hotspot-rejoin/ssid
 #   security add-generic-password -U -a "$USER" -s hotspot-rejoin -T /usr/bin/security -w   # asks for it
 # Without them it only cycles Wi-Fi.
